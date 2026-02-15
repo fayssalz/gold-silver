@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold & Silver Converter (Live)</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 480px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 0;
+            font-size: 1.5rem;
+        }
+        .api-status {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            background: #f8f9fa;
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+        
+        /* Price Inputs Grid */
+        .price-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .price-box {
+            display: flex;
+            flex-direction: column;
+        }
+        .price-box label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #555;
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+        }
+        .price-box input {
+            padding: 0.6rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c3e50;
+            width: 100%;;
+        }
+        .price-box input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        /* Spread Display */
+        .spread-display {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding: 0.75rem;
+            background: #e8f4fd;
+            color: #0c5460;
+            border-radius: 8px;
+            font-weight: bold;
+            border: 1px solid #bee5eb;
+        }
+
+        /* Converter Section */
+        .converter-section {
+            border-top: 2px solid #f1f1f1;
+            padding-top: 1.5rem;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            background: #f1f1f1;
+            border-radius: 8px;
+            padding: 4px;
+        }
+        .tab {
+            flex: 1;
+            padding: 0.6rem;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .tab.active {
+            background: white;
+            color: #3498db;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Main Metal Tabs */
+        .main-tabs {
+            display: flex;
+            margin-bottom: 1rem;
+            justify-content: center;
+            gap: 1rem;
+        }
+        .main-tab-btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            background: #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #555;
+            transition: all 0.2s;
+        }
+        .main-tab-btn.active {
+            background: #2c3e50;
+            color: white;
+            box-shadow: 0 4px 10px rgba(44, 62, 80, 0.3);
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 0.8rem;
+            box-sizing: border-box;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            font-size: 1.2rem;
+        }
+        .input-group input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+
+        .result-box {
+            background: #27ae60;
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            box-shadow: 0 4px 6px rgba(39, 174, 96, 0.2);
+        }
+
+        button#refreshBtn {
+            width: 100%;
+            padding: 1rem;
+            background: #34495e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        button#refreshBtn:hover {
+            background: #2c3e50;
+        }
+        
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .input-row span {
+            font-weight: bold;
+            font-size: 0.8rem;
+            width: 35px;
+        }
+        .dual-result {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* Side Panel Register */
+        #register-panel {
+            position: fixed;
+            top: 0;
+            left: -90%; /* Start off-screen */
+            width: 90%;
+            max-width: 1200px;
+            height: 100%;
+            background: #fff;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.2);
+            z-index: 1001;
+            transition: left 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            box-sizing: border-box;
+        }
+        #register-panel.open {
+            left: 0;
+        }
+        #register-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        #register-overlay.open {
+            display: block;
+            opacity: 1;
+        }
+        #register-panel .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 2rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #888;
+        }
+        #register-panel h2 {
+            margin-top: 0;
+            color: #2c3e50;
+            text-align: center;
+        }
+        .register-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .register-controls .input-group {
+            margin-bottom: 0;
+            flex: 1;
+        }
+        .register-controls button {
+            padding: 0.8rem 1.2rem;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .table-container {
+            flex-grow: 1;
+            overflow-x: auto;
+        }
+        #register-panel table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        #register-panel th, #register-panel td {
+            border: 1px solid #ddd;
+            padding: 0.6rem;
+            text-align: left;
+            white-space: nowrap;
+        }
+        #register-panel th {
+            background-color: #f2f2f2;
+            font-weight: 700;
+        }
+        #register-panel td .sell-btn {
+            padding: 0.4rem 0.8rem;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        #register-panel td .sell-btn:hover {
+            background: #c0392b;
+        }
+        #register-panel td .delete-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #c0392b;
+            padding: 0 0.5rem;
+            vertical-align: middle;
+        }
+        #register-panel td .delete-btn:hover {
+            color: #e74c3c;
+        }
+        #register-totals {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 2px solid #f1f1f1;
+            text-align: right;
+        }
+        #register-totals h3 {
+            margin: 0 0 0.5rem 0;
+        }
+        #register-totals p {
+            margin: 0.25rem 0;
+            font-weight: bold;
+        }
+        #toggleRegisterBtn {
+            width: 100%;
+            padding: 1rem;
+            background: #8e44ad;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        #toggleRegisterBtn:hover {
+            background: #9b59b6;
+        }
+        #logBuyBtn {
+            width: 100%;
+            padding: 1rem;
+            background: #2980b9;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        #logBuyBtn:hover {
+            background: #3498db;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Gold & Silver Converter</h1>
+    
+    <div class="api-status" id="status">Initializing...</div>
+    <div class="api-status" id="spotPriceDisplay" style="margin-top: -1rem; margin-bottom: 1.5rem; font-weight: bold;">Spot Price: Loading...</div>
+
+    <!-- Metal Selection Tabs -->
+    <div class="tabs">
+        <div class="tab active" onclick="setMetal('XAG')" id="tabMetalXAG">Silver (XAG)</div>
+        <div class="tab" onclick="setMetal('XAU')" id="tabMetalXAU">Gold (XAU)</div>
+    </div>
+
+    <!-- Market Data Section -->
+    <div class="price-grid">
+        <div class="price-box">
+            <label for="bidPrice">Bid (Sell Price)</label>
+            <div class="input-row">
+                <span>USD</span>
+                <input type="number" id="bidPriceUSD" step="0.01" oninput="syncRates('USD')">
+            </div>
+            <div class="input-row">
+                <span>AED</span>
+                <input type="number" id="bidPriceAED" step="0.01" oninput="syncRates('AED')">
+            </div>
+        </div>
+        <div class="price-box">
+            <label for="askPrice">Ask (Buy Price)</label>
+            <div class="input-row">
+                <span>USD</span>
+                <input type="number" id="askPriceUSD" step="0.01" oninput="syncRates('USD')">
+            </div>
+            <div class="input-row">
+                <span>AED</span>
+                <input type="number" id="askPriceAED" step="0.01" oninput="syncRates('AED')">
+            </div>
+        </div>
+    </div>
+
+    <div class="input-group" style="margin-bottom: 0.5rem;">
+        <label for="spreadInput" style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">Adjustable Spread (%)</label>
+        <input type="number" id="spreadInput" value="5.0" step="0.1" oninput="initPrices()" style="width: 100%; padding: 0.6rem; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+    </div>
+
+    <div class="spread-display" id="spreadOutput">
+        Spread: 0.00%
+    </div>
+
+    <!-- Converter Section -->
+    <div class="converter-section">
+        <div class="tabs">
+            <div class="tab active" onclick="setMode('buy')" id="tabBuy">Buy <span class="metal-symbol">XAG</span></div>
+            <div class="tab" onclick="setMode('sell')" id="tabSell">Sell <span class="metal-symbol">XAG</span></div>
+        </div>
+
+        <!-- Buy View: USD -> Metal -->
+        <div id="buySection">
+            <div class="input-group">
+                <label>Amount to Spend</label>
+                <div class="input-row">
+                    <span>USD</span>
+                    <input type="number" id="usdInput" placeholder="0.00" oninput="convert('USD')">
+                </div>
+                <div class="input-row">
+                    <span>AED</span>
+                    <input type="number" id="aedInput" placeholder="0.00" oninput="convert('AED')">
+                </div>
+            </div>
+            <div class="input-group" style="margin-top: 1rem;">
+                <label>Operations Cost (USD)</label>
+                <input type="number" id="opCostInput" placeholder="0.00" style="padding: 0.8rem; font-size: 1rem;" oninput="convert()">
+            </div>
+            <div class="result-box" id="metalResult">0.000 oz</div>
+            <button id="logBuyBtn" onclick="logBuyTransaction()">Log this Buy</button>
+        </div>
+
+        <!-- Sell View: Metal -> USD -->
+        <div id="sellSection" style="display:none;">
+            <div class="input-group">
+                <label>Amount to Sell (<span class="metal-symbol">XAG</span> oz)</label>
+                <input type="number" id="metalInput" placeholder="0.000" oninput="convert()">
+            </div>
+            <div class="dual-result">
+                <div class="result-box" id="usdResult">$0.00</div>
+                <div class="result-box" id="aedResult">AED 0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profit Calculator Section -->
+    <div class="converter-section">
+        <h2 style="text-align: center; font-size: 1.2rem; margin-bottom: 1rem;">Profit Calculator</h2>
+        <div class="input-group">
+            <label>My Buy Price (per oz)</label>
+            <div class="input-row">
+                <select id="profitCurrency" onchange="calculateProfit()" style="width: 80px; padding: 0.6rem; border: 1px solid #ddd; border-radius: 6px; background: #f8f9fa; font-weight: bold; cursor: pointer;">
+                    <option value="USD">USD</option>
+                    <option value="AED">AED</option>
+                </select>
+                <input type="number" id="userBuyPrice" placeholder="0.00" oninput="calculateProfit()">
+            </div>
+        </div>
+        <div class="input-group">
+            <label>My Amount (<span class="metal-symbol">XAG</span> oz)</label>
+            <input type="number" id="userAmount" placeholder="0.000" step="any" oninput="calculateProfit()">
+        </div>
+        <div class="result-box" id="profitResult" style="background-color: #3498db;">Profit: $0.00</div>
+    </div>
+
+    <button id="toggleRegisterBtn" onclick="toggleRegister()">View Transaction Register</button>
+    <button id="refreshBtn" onclick="location.reload()">Refresh Page & Rates</button>
+</div>
+
+<div id="register-overlay" onclick="toggleRegister()"></div>
+<div id="register-panel">
+    <button class="close-btn" onclick="toggleRegister()">&times;</button>
+    <h2>Transaction Register</h2>
+    
+    <div class="register-controls">
+        <div class="input-group">
+            <label>FZ Share (%)</label>
+            <input type="number" id="fzShare" value="50" oninput="updateShares('fz')">
+        </div>
+        <div class="input-group">
+            <label>MT Share (%)</label>
+            <input type="number" id="mtShare" value="50" oninput="updateShares('mt')">
+        </div>
+        <button id="downloadCsvBtn" onclick="downloadCSV()">Download as CSV</button>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Buy Date</th>
+                    <th>Metal</th>
+                    <th>Qty (oz)</th>
+                    <th>Buy Price/oz</th>
+                    <th>Total Cost</th>
+                    <th>Sell Date</th>
+                    <th>Sell Price/oz</th>
+                    <th>Total Revenue</th>
+                    <th>Net Profit</th>
+                    <th>FZ Profit</th>
+                    <th>MT Profit</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="register-body">
+                <!-- Rows will be injected here by JS -->
+            </tbody>
+        </table>
+    </div>
+    <div id="register-totals">
+        <h3>Totals (from sold items)</h3>
+        <p>Total Net Profit: <span id="totalNetProfit">$0.00</span></p>
+        <p>FZ Total Profit: <span id="fzTotalProfit">$0.00</span></p>
+        <p>MT Total Profit: <span id="mtTotalProfit">$0.00</span></p>
+    </div>
+</div>
+
+<script>
+    let currentMode = 'buy';
+    let currentMetal = 'XAG';
+    let prices = { XAG: 0, XAU: 0 };
+    let transactions = []; // New state for the register
+    let fzShare = 50;
+    let mtShare = 50;
+    
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz16CBXpvIulFOAerVZMB7vBf1IHcy-1niAJBqzYdKXTjirlaHKng300ZCOxoXvcKlT/exec"; 
+    
+    // Default rates (will be updated by API)
+    let rateSell = 3.653; // Bank Buys USD (We Sell)
+    let rateBuy = 3.687;  // Bank Sells USD (We Buy)
+
+    // 1. Fetch Emirates NBD Rates for USD/AED
+    async function getBankRates() {
+        const url = "https://www.emiratesnbd.com/enbdapi/v1/currency/getexchangerates";
+        const params = new URLSearchParams();
+        params.append("SettingsId", "6947f6ab-b182-4b6e-953a-a3b15c6bfac8");
+        params.append("Language", "en");
+
+        try {
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: params
+            });
+            const data = await response.json();
+            const ratesList = data.CurrencyList;
+            const usd = ratesList.find(r => r.CurrencyCode === 'USD');
+            
+            if (usd) {
+                // Update global rates
+                rateSell = parseFloat(usd.CustomerBuy);  // Bank Buys USD
+                rateBuy = parseFloat(usd.CustomerSell); // Bank Sells USD
+                console.log("Updated Bank Rates:", rateSell, rateBuy);
+                syncRates('USD'); // Refresh calculations
+            }
+        } catch (e) {
+            console.error("Error fetching bank rates:", e);
+        }
+    }
+
+    // 2. WebSocket for Live Metal Prices
+    function initSocket() {
+        const statusEl = document.getElementById('status');
+        statusEl.textContent = 'Connecting to live feed...';
+
+        const socket = io("wss://www.livepriceofgold.com", {
+            path: "/sio/p7012/socket.io/",
+            transports: ["websocket"]
+        });
+
+        socket.on('connect', () => {
+            statusEl.textContent = 'Live Feed Connected';
+            statusEl.style.color = '#27ae60';
+        });
+
+        socket.on('update', (data) => {
+            let jsonString = data;
+            if (Array.isArray(data) && data.length > 0) jsonString = data[0];
+
+            try {
+                const ratesObj = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
+                if (!ratesObj) return;
+
+                // Update prices
+                if (ratesObj.XAGUSD) prices.XAG = parseFloat(ratesObj.XAGUSD);
+                if (ratesObj.XAUUSD) prices.XAU = parseFloat(ratesObj.XAUUSD);
+
+                // Refresh UI
+                initPrices();
+                
+                const time = new Date().toLocaleTimeString();
+                statusEl.textContent = `Live Rates updated at ${time}`;
+            } catch (e) {
+                console.error("Error processing update:", e);
+            }
+        });
+
+        socket.on('disconnect', () => {
+            statusEl.textContent = 'Disconnected from live feed';
+            statusEl.style.color = '#c0392b';
+        });
+    }
+
+    function initPrices() {
+        const spotPrice = prices[currentMetal];
+        
+        const spotPriceEl = document.getElementById('spotPriceDisplay');
+        if (spotPrice) {
+            spotPriceEl.textContent = `Spot Price (${currentMetal}): $${spotPrice.toFixed(2)}`;
+        } else {
+            spotPriceEl.textContent = `Spot Price (${currentMetal}): Loading...`;
+            return;
+        }
+
+        // Calculate USD Bid/Ask with adjustable spread
+        const spreadPercent = parseFloat(document.getElementById('spreadInput').value) || 0;
+        const spreadFactor = spreadPercent / 100;
+        const halfSpread = spreadFactor / 2;
+        let bid = spotPrice * (1 - halfSpread);
+        let ask = spotPrice * (1 + halfSpread);
+
+        document.getElementById('bidPriceUSD').value = bid.toFixed(2);
+        document.getElementById('askPriceUSD').value = ask.toFixed(2);
+
+        syncRates('USD');
+    }
+
+    function setMetal(metal) {
+        currentMetal = metal;
+        
+        // Update Tabs
+        document.getElementById('tabMetalXAG').className = metal === 'XAG' ? 'tab active' : 'tab';
+        document.getElementById('tabMetalXAU').className = metal === 'XAU' ? 'tab active' : 'tab';
+
+        // Update Labels
+        const symbols = document.querySelectorAll('.metal-symbol');
+        symbols.forEach(el => el.textContent = metal);
+
+        // Clear Inputs
+        document.getElementById('usdInput').value = '';
+        document.getElementById('aedInput').value = '';
+        document.getElementById('metalInput').value = '';
+        document.getElementById('metalResult').textContent = '0.000 oz';
+        document.getElementById('usdResult').textContent = '$0.00';
+        document.getElementById('aedResult').textContent = 'AED 0.00';
+        document.getElementById('userBuyPrice').value = '';
+        document.getElementById('userAmount').value = '';
+
+        // Refresh Prices
+        initPrices();
+        calculateProfit();
+    }
+
+    function syncRates(source) {
+        const bidUSD = document.getElementById('bidPriceUSD');
+        const bidAED = document.getElementById('bidPriceAED');
+        const askUSD = document.getElementById('askPriceUSD');
+        const askAED = document.getElementById('askPriceAED');
+
+        if (source === 'USD') {
+            bidAED.value = (parseFloat(bidUSD.value || 0) * rateSell).toFixed(2);
+            askAED.value = (parseFloat(askUSD.value || 0) * rateBuy).toFixed(2);
+        } else {
+            bidUSD.value = (parseFloat(bidAED.value || 0) / rateSell).toFixed(2);
+            askUSD.value = (parseFloat(askAED.value || 0) / rateBuy).toFixed(2);
+        }
+        calculateSpread();
+    }
+
+    function calculateSpread() {
+        const bid = parseFloat(document.getElementById('bidPriceUSD').value) || 0;
+        const ask = parseFloat(document.getElementById('askPriceUSD').value) || 0;
+        
+        if (ask > 0) {
+            // Spread Value
+            const spreadVal = ask - bid;
+            // Spread Percentage = ((Ask - Bid) / Ask) * 100
+            const spreadPercent = (spreadVal / ask) * 100;
+            
+            document.getElementById('spreadOutput').textContent = 
+                `Spread: $${spreadVal.toFixed(2)} (${spreadPercent.toFixed(2)}%)`;
+        } else {
+            document.getElementById('spreadOutput').textContent = 'Spread: 0.00%';
+        }
+        
+        // Recalculate conversion whenever prices change
+        convert();
+        calculateProfit();
+    }
+
+    function calculateProfit() {
+        const userBuyPrice = parseFloat(document.getElementById('userBuyPrice').value) || 0;
+        const userAmount = parseFloat(document.getElementById('userAmount').value) || 0;
+        const currency = document.getElementById('profitCurrency').value;
+        
+        let currentBid = 0;
+        let currencySymbol = '$';
+
+        if (currency === 'USD') {
+            currentBid = parseFloat(document.getElementById('bidPriceUSD').value) || 0;
+            currencySymbol = '$';
+        } else {
+            currentBid = parseFloat(document.getElementById('bidPriceAED').value) || 0;
+            currencySymbol = 'AED ';
+        }
+
+        const profitResultEl = document.getElementById('profitResult');
+
+        if (userBuyPrice > 0 && userAmount > 0 && currentBid > 0) {
+            const profit = (currentBid - userBuyPrice) * userAmount;
+            
+            profitResultEl.textContent = `Profit: ${currencySymbol}${profit.toFixed(2)}`;
+            
+            if (profit >= 0) {
+                profitResultEl.style.backgroundColor = '#27ae60'; // Green for profit
+            } else {
+                profitResultEl.style.backgroundColor = '#e74c3c'; // Red for loss
+            }
+        } else {
+            profitResultEl.textContent = `Profit: ${currencySymbol}0.00`;
+            profitResultEl.style.backgroundColor = '#3498db'; // Neutral blue
+        }
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        
+        // Toggle Tabs
+        document.getElementById('tabBuy').className = mode === 'buy' ? 'tab active' : 'tab';
+        document.getElementById('tabSell').className = mode === 'sell' ? 'tab active' : 'tab';
+        
+        // Toggle Sections
+        document.getElementById('buySection').style.display = mode === 'buy' ? 'block' : 'none';
+        document.getElementById('sellSection').style.display = mode === 'sell' ? 'block' : 'none';
+        
+        // Reset inputs for clarity
+        document.getElementById('usdInput').value = '';
+        document.getElementById('aedInput').value = '';
+        document.getElementById('metalInput').value = '';
+        document.getElementById('metalResult').textContent = '0.000 oz';
+        document.getElementById('usdResult').textContent = '$0.00';
+        document.getElementById('aedResult').textContent = 'AED 0.00';
+    }
+
+    function convert(sourceCurrency) {
+        const bidUSD = parseFloat(document.getElementById('bidPriceUSD').value) || 0;
+        const askUSD = parseFloat(document.getElementById('askPriceUSD').value) || 0;
+        const bidAED = parseFloat(document.getElementById('bidPriceAED').value) || 0;
+        const askAED = parseFloat(document.getElementById('askPriceAED').value) || 0;
+        const opCost = parseFloat(document.getElementById('opCostInput').value) || 0;
+
+        if (currentMode === 'buy') {
+            // Buying Metal: You pay USD, Dealer sells at ASK price.
+            let usd = 0;
+            if (sourceCurrency === 'AED') {
+                const aed = parseFloat(document.getElementById('aedInput').value) || 0;
+                usd = aed / rateBuy;
+                document.getElementById('usdInput').value = usd.toFixed(2);
+            } else {
+                usd = parseFloat(document.getElementById('usdInput').value) || 0;
+                document.getElementById('aedInput').value = (usd * rateBuy).toFixed(2);
+            }
+
+            if (askUSD > 0) {
+                const netUsd = Math.max(0, usd - opCost);
+                const qty = netUsd / askUSD;
+                document.getElementById('metalResult').textContent = `${qty.toFixed(4)} oz`;
+            } else {
+                document.getElementById('metalResult').textContent = '0.000 oz';
+            }
+        } else {
+            // Selling Metal: You give Metal, Dealer buys at BID price.
+            // Formula: Qty * Bid
+            const qty = parseFloat(document.getElementById('metalInput').value) || 0;
+            const usd = qty * bidUSD;
+            const aed = qty * bidAED;
+            document.getElementById('usdResult').textContent = `$${usd.toFixed(2)}`;
+            document.getElementById('aedResult').textContent = `AED ${aed.toFixed(2)}`;
+        }
+    }
+
+    // --- Register / Ledger Functionality ---
+
+    const registerPanel = document.getElementById('register-panel');
+    const registerOverlay = document.getElementById('register-overlay');
+    const registerBody = document.getElementById('register-body');
+    const fzShareInput = document.getElementById('fzShare');
+    const mtShareInput = document.getElementById('mtShare');
+
+    function toggleRegister() {
+        registerPanel.classList.toggle('open');
+        registerOverlay.classList.toggle('open');
+    }
+
+    function updateShares(source) {
+        const fzInput = document.getElementById('fzShare');
+        const mtInput = document.getElementById('mtShare');
+        let fzVal = parseFloat(fzInput.value);
+        let mtVal = parseFloat(mtInput.value);
+
+        if (source === 'fz') {
+            if (isNaN(fzVal) || fzVal < 0) fzVal = 0;
+            if (fzVal > 100) fzVal = 100;
+            fzInput.value = fzVal.toFixed(1);
+            mtVal = 100 - fzVal;
+            mtInput.value = mtVal.toFixed(1);
+        } else { // source is 'mt'
+            if (isNaN(mtVal) || mtVal < 0) mtVal = 0;
+            if (mtVal > 100) mtVal = 100;
+            mtInput.value = mtVal.toFixed(1);
+            fzVal = 100 - mtVal;
+            fzInput.value = fzVal.toFixed(1);
+        }
+        
+        // Update global variables for the *next* buy transaction
+        fzShare = fzVal;
+        mtShare = mtVal;
+    }
+
+    // --- Google Sheets Integration ---
+
+    async function sendToSheet(action, data) {
+        if (GOOGLE_SCRIPT_URL === "PASTE_YOUR_WEB_APP_URL_HERE") {
+            alert("Please update the GOOGLE_SCRIPT_URL in the code with your Web App URL.");
+            return;
+        }
+        try {
+            await fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: action, data: data })
+            });
+        } catch (error) {
+            console.error("Sheet Sync Error:", error);
+            alert("Failed to sync with Google Sheet. Check console.");
+        }
+    }
+
+    async function loadTransactions() {
+        try {
+            const response = await fetch(`${GOOGLE_SCRIPT_URL}?action=read`);
+            transactions = await response.json();
+            renderTransactions();
+        } catch (error) {
+            console.error("Error loading from sheet:", error);
+        }
+    }
+
+    async function logBuyTransaction() {
+        const metalQtyText = document.getElementById('metalResult').textContent;
+        const quantity = parseFloat(metalQtyText.replace(' oz', '')) || 0;
+        
+        if (quantity <= 0) {
+            alert('Cannot log a transaction with zero quantity.');
+            return;
+        }
+
+        const askPrice = parseFloat(document.getElementById('askPriceUSD').value);
+        const opCost = parseFloat(document.getElementById('opCostInput').value) || 0;
+        const totalCost = (quantity * askPrice) + opCost;
+
+        const transaction = {
+            id: Date.now(),
+            buyDate: new Date().toISOString(),
+            metal: currentMetal,
+            quantity: quantity,
+            buyPricePerOz: askPrice,
+            opCost: opCost,
+            totalCost: totalCost,
+            fzShare: fzShare,
+            mtShare: mtShare,
+            sellDate: null,
+            sellPricePerOz: null,
+            totalRevenue: null,
+            netProfit: null,
+            fzNetProfit: null,
+            mtNetProfit: null,
+        };
+
+        transactions.push(transaction);
+        renderTransactions();
+        
+        // Sync to Cloud
+        await sendToSheet('add', transaction);
+        alert(`Logged buy of ${quantity.toFixed(4)} oz of ${currentMetal}.`);
+        toggleRegister(); // Open register to show the new entry
+    }
+
+    async function sellTransaction(transactionId) {
+        const transaction = transactions.find(t => t.id === transactionId);
+        if (!transaction) return;
+
+        if (transaction.sellDate) {
+            if (!confirm('This lot has already been sold. Do you want to re-sell it with current prices? This will overwrite the previous sale data.')) {
+                return;
+            }
+        }
+        
+        // Ensure the correct metal tab is active to get the right price
+        if (currentMetal !== transaction.metal) {
+            alert(`Please switch to the ${transaction.metal} tab to get the correct sell price, then click "Sell" again.`);
+            setMetal(transaction.metal);
+            return;
+        }
+        const currentBidPrice = parseFloat(document.getElementById('bidPriceUSD').value);
+
+        const totalRevenue = transaction.quantity * currentBidPrice;
+        const netProfit = totalRevenue - transaction.totalCost;
+
+        transaction.sellDate = new Date().toISOString();
+        transaction.sellPricePerOz = currentBidPrice;
+        transaction.totalRevenue = totalRevenue;
+        transaction.netProfit = netProfit;
+        transaction.fzNetProfit = netProfit * (transaction.fzShare / 100);
+        transaction.mtNetProfit = netProfit * (transaction.mtShare / 100);
+
+        renderTransactions();
+        
+        // Sync to Cloud
+        await sendToSheet('update', transaction);
+    }
+
+    async function deleteTransaction(transactionId) {
+        if (!confirm('Are you sure you want to permanently delete this transaction? This cannot be undone.')) {
+            return;
+        }
+
+        const index = transactions.findIndex(t => t.id === transactionId);
+        if (index > -1) {
+            const idToDelete = transactions[index].id;
+            transactions.splice(index, 1);
+            renderTransactions();
+            
+            // Sync to Cloud
+            await sendToSheet('delete', { id: idToDelete });
+            alert('Transaction deleted.');
+        } else {
+            console.error('Could not find transaction to delete with ID:', transactionId);
+        }
+    }
+
+    function renderTransactions() {
+        registerBody.innerHTML = '';
+        let totalNet = 0, fzTotal = 0, mtTotal = 0;
+
+        if (transactions.length === 0) {
+            registerBody.innerHTML = '<tr><td colspan="12" style="text-align:center;">No transactions logged yet.</td></tr>';
+        }
+
+        transactions.sort((a, b) => new Date(b.buyDate) - new Date(a.buyDate)).forEach(t => {
+            const isSold = t.sellDate !== null;
+            if (isSold) {
+                totalNet += t.netProfit;
+                fzTotal += t.fzNetProfit;
+                mtTotal += t.mtNetProfit;
+            }
+            const profitColor = isSold ? (t.netProfit >= 0 ? '#27ae60' : '#e74c3c') : 'inherit';
+            const row = `
+                <tr>
+                    <td>${new Date(t.buyDate).toLocaleDateString()}</td>
+                    <td>${t.metal}</td>
+                    <td>${t.quantity.toFixed(4)}</td>
+                    <td>$${t.buyPricePerOz.toFixed(2)}</td>
+                    <td>$${t.totalCost.toFixed(2)}</td>
+                    <td>${isSold ? new Date(t.sellDate).toLocaleDateString() : 'N/A'}</td>
+                    <td>${isSold ? `$${t.sellPricePerOz.toFixed(2)}` : 'N/A'}</td>
+                    <td>${isSold ? `$${t.totalRevenue.toFixed(2)}` : 'N/A'}</td>
+                    <td style="color: ${profitColor}; font-weight: bold;">${isSold ? `$${t.netProfit.toFixed(2)}` : 'N/A'}</td>
+                    <td style="color: ${profitColor};">${isSold ? `$${t.fzNetProfit.toFixed(2)}` : 'N/A'}</td>
+                    <td style="color: ${profitColor};">${isSold ? `$${t.mtNetProfit.toFixed(2)}` : 'N/A'}</td>
+                    <td>
+                        ${!isSold ? `<button class="sell-btn" onclick="sellTransaction(${t.id})">Sell</button>` : '<span style="color: #7f8c8d; padding-right: 8px;">Sold</span>'}
+                        <button class="delete-btn" title="Delete Transaction" onclick="deleteTransaction(${t.id})">&#128465;</button>
+                    </td>
+                </tr>
+            `;
+            registerBody.innerHTML += row;
+        });
+
+        document.getElementById('totalNetProfit').textContent = `$${totalNet.toFixed(2)}`;
+        document.getElementById('fzTotalProfit').textContent = `$${fzTotal.toFixed(2)}`;
+        document.getElementById('mtTotalProfit').textContent = `$${mtTotal.toFixed(2)}`;
+    }
+
+    function downloadCSV() {
+        if (transactions.length === 0) {
+            alert('No transactions to export.');
+            return;
+        }
+        const headers = ["ID", "Buy Date", "Metal", "Quantity (oz)", "Buy Price/oz (USD)", "Operations Cost (USD)", "Total Cost (USD)", "FZ Share (%)", "MT Share (%)", "Sell Date", "Sell Price/oz (USD)", "Total Revenue (USD)", "Net Profit (USD)", "FZ Net Profit (USD)", "MT Net Profit (USD)"];
+        let csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
+
+        transactions.forEach(t => {
+            const row = [t.id, t.buyDate, t.metal, t.quantity, t.buyPricePerOz, t.opCost, t.totalCost, t.fzShare, t.mtShare, t.sellDate || '', t.sellPricePerOz || '', t.totalRevenue || '', t.netProfit || '', t.fzNetProfit || '', t.mtNetProfit || ''].map(String).map(v => v.replace(/"/g, '""')).map(v => `"${v}"`).join(",");
+            csvContent += row + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "metal_transactions_log.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Load data on startup
+    loadTransactions();
+    getBankRates();
+    initSocket();
+</script>
+
+</body>
+</html>

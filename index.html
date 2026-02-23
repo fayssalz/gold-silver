@@ -503,6 +503,8 @@
                     <th>Qty (oz)</th>
                     <th>Buy Price/oz</th>
                     <th>Total Cost</th>
+                    <th>FZ %</th>
+                    <th>MT %</th>
                     <th>Sell Date</th>
                     <th>Sell Price/oz</th>
                     <th>Total Revenue</th>
@@ -810,22 +812,24 @@
         let mtVal = parseFloat(mtInput.value);
 
         if (source === 'fz') {
-            if (isNaN(fzVal) || fzVal < 0) fzVal = 0;
+            if (isNaN(fzVal)) fzVal = 0;
+            if (fzVal < 0) fzVal = 0;
             if (fzVal > 100) fzVal = 100;
-            fzInput.value = fzVal.toFixed(1);
+            
             mtVal = 100 - fzVal;
-            mtInput.value = mtVal.toFixed(1);
+            mtInput.value = Number.isInteger(mtVal) ? mtVal : mtVal.toFixed(1);
         } else { // source is 'mt'
-            if (isNaN(mtVal) || mtVal < 0) mtVal = 0;
+            if (isNaN(mtVal)) mtVal = 0;
+            if (mtVal < 0) mtVal = 0;
             if (mtVal > 100) mtVal = 100;
-            mtInput.value = mtVal.toFixed(1);
+            
             fzVal = 100 - mtVal;
-            fzInput.value = fzVal.toFixed(1);
+            fzInput.value = Number.isInteger(fzVal) ? fzVal : fzVal.toFixed(1);
         }
         
         // Update global variables for the *next* buy transaction
-        fzShare = fzVal;
-        mtShare = mtVal;
+        fzShare = isNaN(fzVal) ? 0 : fzVal;
+        mtShare = isNaN(mtVal) ? 0 : mtVal;
     }
 
     // --- Google Sheets Integration ---
@@ -869,6 +873,10 @@
         const opCost = parseFloat(document.getElementById('opCostInput').value) || 0;
         const totalCost = (quantity * askPrice) + opCost;
 
+        // Get current shares from inputs directly to ensure accuracy
+        const currentFzShare = parseFloat(document.getElementById('fzShare').value) || 0;
+        const currentMtShare = parseFloat(document.getElementById('mtShare').value) || 0;
+
         const transaction = {
             id: Date.now(),
             buyDate: new Date().toISOString(),
@@ -877,8 +885,8 @@
             buyPricePerOz: askPrice,
             opCost: opCost,
             totalCost: totalCost,
-            fzShare: fzShare,
-            mtShare: mtShare,
+            fzShare: currentFzShare,
+            mtShare: currentMtShare,
             sellDate: null,
             sellPricePerOz: null,
             totalRevenue: null,
@@ -953,8 +961,8 @@
         registerBody.innerHTML = '';
         let totalNet = 0, fzTotal = 0, mtTotal = 0;
 
-        if (transactions.length === 0) {
-            registerBody.innerHTML = '<tr><td colspan="12" style="text-align:center;">No transactions logged yet.</td></tr>';
+        if (!transactions || transactions.length === 0) {
+            registerBody.innerHTML = '<tr><td colspan="14" style="text-align:center;">No transactions logged yet.</td></tr>';
         }
 
         transactions.sort((a, b) => new Date(b.buyDate) - new Date(a.buyDate)).forEach(t => {
@@ -972,6 +980,8 @@
                     <td>${t.quantity.toFixed(4)}</td>
                     <td>$${t.buyPricePerOz.toFixed(2)}</td>
                     <td>$${t.totalCost.toFixed(2)}</td>
+                    <td>${t.fzShare}%</td>
+                    <td>${t.mtShare}%</td>
                     <td>${isSold ? new Date(t.sellDate).toLocaleDateString() : 'N/A'}</td>
                     <td>${isSold ? `$${t.sellPricePerOz.toFixed(2)}` : 'N/A'}</td>
                     <td>${isSold ? `$${t.totalRevenue.toFixed(2)}` : 'N/A'}</td>

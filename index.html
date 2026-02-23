@@ -39,6 +39,11 @@
             padding: 0.5rem;
             border-radius: 8px;
         }
+        #spotPriceDisplay {
+            margin-top: -1rem;
+            margin-bottom: 1.5rem;
+            font-weight: bold;
+        }
         
         /* Price Inputs Grid */
         .price-grid {
@@ -361,6 +366,29 @@
         #logBuyBtn:hover {
             background: #3498db;
         }
+        
+        /* Utility & Extracted Styles */
+        .hidden { display: none; }
+        .mb-small { margin-bottom: 0.5rem; }
+        .mt-medium { margin-top: 1rem; }
+        .bg-blue { background-color: #3498db; }
+        
+        .spread-label {
+            font-size: 0.8rem; 
+            font-weight: 700; 
+            text-transform: uppercase;
+        }
+        .spread-input {
+            width: 100%; 
+            padding: 0.6rem; 
+            box-sizing: border-box; 
+            border: 1px solid #ddd; 
+            border-radius: 6px; 
+            font-size: 1rem;
+        }
+        .op-cost-input { padding: 0.8rem; font-size: 1rem; }
+        .section-title { text-align: center; font-size: 1.2rem; margin-bottom: 1rem; }
+        .currency-select { width: 80px; padding: 0.6rem; border: 1px solid #ddd; border-radius: 6px; background: #f8f9fa; font-weight: bold; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -369,7 +397,7 @@
     <h1>Gold & Silver Converter</h1>
     
     <div class="api-status" id="status">Initializing...</div>
-    <div class="api-status" id="spotPriceDisplay" style="margin-top: -1rem; margin-bottom: 1.5rem; font-weight: bold;">Spot Price: Loading...</div>
+    <div class="api-status" id="spotPriceDisplay">Spot Price: Loading...</div>
 
     <!-- Metal Selection Tabs -->
     <div class="tabs">
@@ -383,29 +411,29 @@
             <label for="bidPrice">Bid (Sell Price)</label>
             <div class="input-row">
                 <span>USD</span>
-                <input type="number" id="bidPriceUSD" step="0.01" oninput="syncRates('USD')">
+                <input type="number" id="bidPriceUSD" step="0.01" oninput="syncRates('USD')" aria-label="Bid Price USD">
             </div>
             <div class="input-row">
                 <span>AED</span>
-                <input type="number" id="bidPriceAED" step="0.01" oninput="syncRates('AED')">
+                <input type="number" id="bidPriceAED" step="0.01" oninput="syncRates('AED')" aria-label="Bid Price AED">
             </div>
         </div>
         <div class="price-box">
             <label for="askPrice">Ask (Buy Price)</label>
             <div class="input-row">
                 <span>USD</span>
-                <input type="number" id="askPriceUSD" step="0.01" oninput="syncRates('USD')">
+                <input type="number" id="askPriceUSD" step="0.01" oninput="syncRates('USD')" aria-label="Ask Price USD">
             </div>
             <div class="input-row">
                 <span>AED</span>
-                <input type="number" id="askPriceAED" step="0.01" oninput="syncRates('AED')">
+                <input type="number" id="askPriceAED" step="0.01" oninput="syncRates('AED')" aria-label="Ask Price AED">
             </div>
         </div>
     </div>
 
-    <div class="input-group" style="margin-bottom: 0.5rem;">
-        <label for="spreadInput" style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">Adjustable Spread (%)</label>
-        <input type="number" id="spreadInput" value="5.0" step="0.1" oninput="initPrices()" style="width: 100%; padding: 0.6rem; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+    <div class="input-group mb-small">
+        <label for="spreadInput" class="spread-label">Adjustable Spread (%)</label>
+        <input type="number" id="spreadInput" value="5.0" step="0.1" oninput="initPrices()" class="spread-input">
     </div>
 
     <div class="spread-display" id="spreadOutput">
@@ -425,25 +453,25 @@
                 <label>Amount to Spend</label>
                 <div class="input-row">
                     <span>USD</span>
-                    <input type="number" id="usdInput" placeholder="0.00" oninput="convert('USD')">
+                    <input type="number" id="usdInput" placeholder="0.00" oninput="convert('USD')" aria-label="Amount to Spend USD">
                 </div>
                 <div class="input-row">
                     <span>AED</span>
-                    <input type="number" id="aedInput" placeholder="0.00" oninput="convert('AED')">
+                    <input type="number" id="aedInput" placeholder="0.00" oninput="convert('AED')" aria-label="Amount to Spend AED">
                 </div>
             </div>
-            <div class="input-group" style="margin-top: 1rem;">
-                <label>Operations Cost (USD)</label>
-                <input type="number" id="opCostInput" placeholder="0.00" style="padding: 0.8rem; font-size: 1rem;" oninput="convert()">
+            <div class="input-group mt-medium">
+                <label for="opCostInput">Operations Cost (USD)</label>
+                <input type="number" id="opCostInput" placeholder="0.00" class="op-cost-input" oninput="convert()">
             </div>
             <div class="result-box" id="metalResult">0.000 oz</div>
             <button id="logBuyBtn" onclick="logBuyTransaction()">Log this Buy</button>
         </div>
 
         <!-- Sell View: Metal -> USD -->
-        <div id="sellSection" style="display:none;">
+        <div id="sellSection" class="hidden">
             <div class="input-group">
-                <label>Amount to Sell (<span class="metal-symbol">XAG</span> oz)</label>
+                <label for="metalInput">Amount to Sell (<span class="metal-symbol">XAG</span> oz)</label>
                 <input type="number" id="metalInput" placeholder="0.000" oninput="convert()">
             </div>
             <div class="dual-result">
@@ -455,22 +483,22 @@
 
     <!-- Profit Calculator Section -->
     <div class="converter-section">
-        <h2 style="text-align: center; font-size: 1.2rem; margin-bottom: 1rem;">Profit Calculator</h2>
+        <h2 class="section-title">Profit Calculator</h2>
         <div class="input-group">
             <label>My Buy Price (per oz)</label>
             <div class="input-row">
-                <select id="profitCurrency" onchange="calculateProfit()" style="width: 80px; padding: 0.6rem; border: 1px solid #ddd; border-radius: 6px; background: #f8f9fa; font-weight: bold; cursor: pointer;">
+                <select id="profitCurrency" onchange="calculateProfit()" class="currency-select" aria-label="Profit Currency">
                     <option value="USD">USD</option>
                     <option value="AED">AED</option>
                 </select>
-                <input type="number" id="userBuyPrice" placeholder="0.00" oninput="calculateProfit()">
+                <input type="number" id="userBuyPrice" placeholder="0.00" oninput="calculateProfit()" aria-label="User Buy Price">
             </div>
         </div>
         <div class="input-group">
-            <label>My Amount (<span class="metal-symbol">XAG</span> oz)</label>
+            <label for="userAmount">My Amount (<span class="metal-symbol">XAG</span> oz)</label>
             <input type="number" id="userAmount" placeholder="0.000" step="any" oninput="calculateProfit()">
         </div>
-        <div class="result-box" id="profitResult" style="background-color: #3498db;">Profit: $0.00</div>
+        <div class="result-box bg-blue" id="profitResult">Profit: $0.00</div>
     </div>
 
     <button id="toggleRegisterBtn" onclick="toggleRegister()">View Transaction Register</button>
@@ -484,11 +512,11 @@
     
     <div class="register-controls">
         <div class="input-group">
-            <label>FZ Share (%)</label>
+            <label for="fzShare">FZ Share (%)</label>
             <input type="number" id="fzShare" value="50" oninput="updateShares('fz')">
         </div>
         <div class="input-group">
-            <label>MT Share (%)</label>
+            <label for="mtShare">MT Share (%)</label>
             <input type="number" id="mtShare" value="50" oninput="updateShares('mt')">
         </div>
         <button id="downloadCsvBtn" onclick="downloadCSV()">Download as CSV</button>
@@ -531,9 +559,10 @@
     let currentMode = 'buy';
     let currentMetal = 'XAG';
     let prices = { XAG: 0, XAU: 0 };
+    let bankSpreadXAU = null;
     let transactions = []; // New state for the register
-    let fzShare = 50;
-    let mtShare = 50;
+    let fzShare = 23.9;
+    let mtShare = 76.1;
     
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz16CBXpvIulFOAerVZMB7vBf1IHcy-1niAJBqzYdKXTjirlaHKng300ZCOxoXvcKlT/exec"; 
@@ -558,6 +587,7 @@
             const data = await response.json();
             const ratesList = data.CurrencyList;
             const usd = ratesList.find(r => r.CurrencyCode === 'USD');
+            const xau = ratesList.find(r => r.CurrencyCode === 'XAU');
             
             if (usd) {
                 // Update global rates
@@ -565,6 +595,25 @@
                 rateBuy = parseFloat(usd.CustomerSell); // Bank Sells USD
                 console.log("Updated Bank Rates:", rateSell, rateBuy);
                 syncRates('USD'); // Refresh calculations
+            }
+
+            if (xau && usd) {
+                // All values from API are in AED.
+                // To convert to XAU/USD first convert from AED TO USD then calculate the spread.
+                
+                // Ask (Buy XAU with USD): Sell USD @ rateSell (Bank Buy) -> Buy XAU @ xau.CustomerSell (Bank Sell)
+                const xauAskAED = parseFloat(xau.CustomerSell);
+                const askUSD = xauAskAED / rateBuy;
+
+                // Bid (Sell XAU for USD): Sell XAU @ xau.CustomerBuy (Bank Buy) -> Buy USD @ rateBuy (Bank Sell)
+                const xauBidAED = parseFloat(xau.CustomerBuy);
+                const bidUSD = xauBidAED / rateSell;
+
+                if (askUSD > 0 && bidUSD > 0) {
+                    bankSpreadXAU = ((askUSD - bidUSD) / ((askUSD + bidUSD) / 2)) * 100;
+                    console.log(`Bank XAU/USD: Bid $${bidUSD.toFixed(2)}, Ask $${askUSD.toFixed(2)}, Spread ${bankSpreadXAU.toFixed(2)}%`);
+                    checkSpreadMatch();
+                }
             }
         } catch (e) {
             console.error("Error fetching bank rates:", e);
@@ -636,6 +685,22 @@
         document.getElementById('askPriceUSD').value = ask.toFixed(2);
 
         syncRates('USD');
+        checkSpreadMatch();
+    }
+
+    function checkSpreadMatch() {
+        const el = document.getElementById('spreadInput');
+        const val = parseFloat(el.value);
+        if (bankSpreadXAU !== null && !isNaN(val)) {
+            // Match if within 0.1 difference
+            if (Math.abs(val - bankSpreadXAU) < 0.1) {
+                el.style.backgroundColor = '#27ae60';
+                el.style.color = 'white';
+            } else {
+                el.style.backgroundColor = '';
+                el.style.color = '';
+            }
+        }
     }
 
     function setMetal(metal) {
@@ -688,7 +753,7 @@
             // Spread Value
             const spreadVal = ask - bid;
             // Spread Percentage = ((Ask - Bid) / Ask) * 100
-            const spreadPercent = (spreadVal / ask) * 100;
+            const spreadPercent = (spreadVal / ((ask + bid) / 2)) * 100;
             
             document.getElementById('spreadOutput').textContent = 
                 `Spread: $${spreadVal.toFixed(2)} (${spreadPercent.toFixed(2)}%)`;
@@ -966,28 +1031,34 @@
         }
 
         transactions.sort((a, b) => new Date(b.buyDate) - new Date(a.buyDate)).forEach(t => {
-            const isSold = t.sellDate !== null;
+            const isSold = t.sellDate !== null && t.sellDate !== '';
             if (isSold) {
-                totalNet += t.netProfit;
-                fzTotal += t.fzNetProfit;
-                mtTotal += t.mtNetProfit;
+                totalNet += parseFloat(t.netProfit || 0);
+                fzTotal += parseFloat(t.fzNetProfit || 0);
+                mtTotal += parseFloat(t.mtNetProfit || 0);
             }
             const profitColor = isSold ? (t.netProfit >= 0 ? '#27ae60' : '#e74c3c') : 'inherit';
             const row = `
                 <tr>
                     <td>${new Date(t.buyDate).toLocaleDateString()}</td>
                     <td>${t.metal}</td>
+<<<<<<< HEAD
                     <td>${t.quantity.toFixed(4)}</td>
                     <td>$${t.buyPricePerOz.toFixed(2)}</td>
                     <td>$${t.totalCost.toFixed(2)}</td>
                     <td>${t.fzShare}%</td>
                     <td>${t.mtShare}%</td>
+=======
+                    <td>${parseFloat(t.quantity).toFixed(4)}</td>
+                    <td>$${parseFloat(t.buyPricePerOz).toFixed(2)}</td>
+                    <td>$${parseFloat(t.totalCost).toFixed(2)}</td>
+>>>>>>> 07776e0a6df4475a865c1e2f05a8e0176f27340e
                     <td>${isSold ? new Date(t.sellDate).toLocaleDateString() : 'N/A'}</td>
-                    <td>${isSold ? `$${t.sellPricePerOz.toFixed(2)}` : 'N/A'}</td>
-                    <td>${isSold ? `$${t.totalRevenue.toFixed(2)}` : 'N/A'}</td>
-                    <td style="color: ${profitColor}; font-weight: bold;">${isSold ? `$${t.netProfit.toFixed(2)}` : 'N/A'}</td>
-                    <td style="color: ${profitColor};">${isSold ? `$${t.fzNetProfit.toFixed(2)}` : 'N/A'}</td>
-                    <td style="color: ${profitColor};">${isSold ? `$${t.mtNetProfit.toFixed(2)}` : 'N/A'}</td>
+                    <td>${isSold ? `$${parseFloat(t.sellPricePerOz).toFixed(2)}` : 'N/A'}</td>
+                    <td>${isSold ? `$${parseFloat(t.totalRevenue).toFixed(2)}` : 'N/A'}</td>
+                    <td style="color: ${profitColor}; font-weight: bold;">${isSold ? `$${parseFloat(t.netProfit).toFixed(2)}` : 'N/A'}</td>
+                    <td style="color: ${profitColor};">${isSold ? `$${parseFloat(t.fzNetProfit).toFixed(2)}` : 'N/A'}</td>
+                    <td style="color: ${profitColor};">${isSold ? `$${parseFloat(t.mtNetProfit).toFixed(2)}` : 'N/A'}</td>
                     <td>
                         ${!isSold ? `<button class="sell-btn" onclick="sellTransaction(${t.id})">Sell</button>` : '<span style="color: #7f8c8d; padding-right: 8px;">Sold</span>'}
                         <button class="delete-btn" title="Delete Transaction" onclick="deleteTransaction(${t.id})">&#128465;</button>
